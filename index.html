@@ -377,6 +377,24 @@
   .aai-form button:disabled { opacity: 0.5; cursor: not-allowed; }
   .aai-form button svg { width: 18px; height: 18px; }
   .aai-note { margin: 0; padding: 0 0.9rem 0.65rem; font-size: 0.72rem; line-height: 1.35; color: var(--muted); background: #fff; }
+  .aai-msgbtn { display: block; width: 100%; padding: 0.15rem 0.9rem 0.45rem; border: 0; background: #fff; cursor: pointer; text-align: left; font: 600 0.8rem/1.3 var(--body); color: #005A9E; }
+  .aai-msgbtn:hover { text-decoration: underline; }
+  .aai-cf { display: none; flex: 1; flex-direction: column; gap: 0.5rem; overflow-y: auto; padding: 0.9rem; background: #F4F8FD; font-family: var(--body); }
+  .aai-panel.cm .aai-cf { display: flex; }
+  .aai-panel.cm .aai-msgs, .aai-panel.cm .aai-chips, .aai-panel.cm .aai-form, .aai-panel.cm .aai-note, .aai-panel.cm .aai-msgbtn { display: none; }
+  .aai-cf h3 { margin: 0; font: 700 1rem/1.3 var(--display); color: var(--text); }
+  .aai-cf label { display: grid; gap: 0.25rem; font: 600 0.8rem/1.2 var(--body); color: var(--text); }
+  .aai-cf input, .aai-cf textarea { width: 100%; padding: 0.58rem 0.75rem; border: 1px solid var(--stroke); border-radius: 12px; font: 400 0.92rem var(--body); color: var(--text); background: #fff; box-sizing: border-box; }
+  .aai-cf textarea { min-height: 6rem; resize: vertical; }
+  .aai-cf input:focus, .aai-cf textarea:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
+  .aai-cf .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .aai-cf .consent { margin: 0; font-size: 0.74rem; line-height: 1.4; color: var(--muted); }
+  .aai-cf .row { display: flex; gap: 0.5rem; align-items: center; }
+  .aai-cf .go { flex: 1; padding: 0.65rem 1rem; border: 0; border-radius: 12px; cursor: pointer; font: 600 0.92rem var(--body); color: #fff; background: linear-gradient(135deg, #0078D4, #5B5BD6); }
+  .aai-cf .go:disabled { opacity: 0.55; cursor: not-allowed; }
+  .aai-cf .back { padding: 0.65rem 0.9rem; border: 1px solid var(--stroke); border-radius: 12px; cursor: pointer; font: 600 0.88rem var(--body); color: var(--text); background: #fff; }
+  .aai-cf .st { min-height: 1.1rem; margin: 0; font-size: 0.82rem; line-height: 1.35; color: var(--muted); }
+  .aai-cf .st.bad { color: #8A1C1C; }
   .aai-dots { display: inline-flex; gap: 4px; align-items: center; }
   .aai-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: aaiDot 1.1s infinite ease-in-out; }
   .aai-dots i:nth-child(2) { animation-delay: 0.15s; } .aai-dots i:nth-child(3) { animation-delay: 0.3s; }
@@ -1090,6 +1108,16 @@
     <button class="aai-close" id="aaiClose" type="button" aria-label="Close chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </header>
   <div class="aai-msgs" id="aaiMsgs" aria-live="polite"></div>
+  <form class="aai-cf" id="aaiCF" autocomplete="off" novalidate>
+    <h3>Message Atul</h3>
+    <label>Your name<input id="aaiCfName" type="text" maxlength="80" required></label>
+    <label>Email or phone<input id="aaiCfContact" type="text" maxlength="120" required></label>
+    <label>Message<textarea id="aaiCfMsg" maxlength="1000" required></textarea></label>
+    <div class="hp" aria-hidden="true"><label>Website<input id="aaiCfWeb" type="text" tabindex="-1" autocomplete="off"></label></div>
+    <p class="consent">Your name, contact and message will be emailed to Atul so he can reply. They are not stored on this site.</p>
+    <p class="st" id="aaiCfSt" role="status"></p>
+    <div class="row"><button class="back" id="aaiCfBack" type="button">Back</button><button class="go" id="aaiCfGo" type="submit">Send message</button></div>
+  </form>
   <div class="aai-chips" id="aaiChips">
     <button type="button">What does Atul do best?</button>
     <button type="button">Atul's APIM experience?</button>
@@ -1099,6 +1127,7 @@
     <input id="aaiInput" type="text" maxlength="500" placeholder="Type your question" aria-label="Your question">
     <button type="submit" id="aaiSend" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
   </form>
+  <button class="aai-msgbtn" id="aaiMsgBtn" type="button">&#9993; Leave a message for Atul</button>
   <p class="aai-note">AI assistant. It answers from Atul's CV and can make mistakes. Please confirm important details with Atul.</p>
 </section>
 <script>
@@ -1136,7 +1165,7 @@
     if (!msgs.children.length) add('bot', "Hi, I am AtulAI. Ask me about Atul's experience, skills, projects or how to reach him.");
     setTimeout(() => input.focus(), 50);
   }
-  function close() { panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); launch.focus(); }
+  function close() { panel.classList.remove('cm'); panel.hidden = true; launch.setAttribute('aria-expanded', 'false'); launch.focus(); }
 
   async function ask(q) {
     if (busy || !q.trim()) return;
@@ -1158,6 +1187,31 @@
       clearTimeout(timer); busy = false; send.disabled = false; msgs.scrollTop = msgs.scrollHeight; input.focus();
     }
   }
+  const cf = $('aaiCF'), cfSt = $('aaiCfSt'), cfGo = $('aaiCfGo');
+  let cfBusy = false;
+  function setCM(on) {
+    panel.classList.toggle('cm', on); cfSt.textContent = ''; cfSt.className = 'st';
+    if (on) $('aaiCfName').focus(); else input.focus();
+  }
+  $('aaiMsgBtn').addEventListener('click', () => setCM(true));
+  $('aaiCfBack').addEventListener('click', () => setCM(false));
+  cf.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (cfBusy) return;
+    const body = { name: $('aaiCfName').value.trim(), contact: $('aaiCfContact').value.trim(), message: $('aaiCfMsg').value.trim(), website: $('aaiCfWeb').value };
+    if (!body.name || body.contact.length < 3 || body.message.length < 5) { cfSt.className = 'st bad'; cfSt.textContent = 'Please fill your name, a contact (email or phone) and a message.'; return; }
+    cfBusy = true; cfGo.disabled = true; cfSt.className = 'st'; cfSt.textContent = 'Sending...';
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const res = await fetch(ENDPOINT + 'contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'failed');
+      cf.reset(); setCM(false);
+      add('bot', 'Your message was sent to Atul. He will reply on the contact you gave.');
+    } catch (err) {
+      cfSt.className = 'st bad';
+      cfSt.textContent = (err.name === 'AbortError') ? 'That took too long. Please try again, or email atulsinghbmn@gmail.com.' : (err.message && err.message !== 'failed' ? err.message : 'Could not send. Please email atulsinghbmn@gmail.com.');
+    } finally { clearTimeout(timer); cfBusy = false; cfGo.disabled = false; }
+  });
   launch.addEventListener('click', open);
   $('aaiClose').addEventListener('click', close);
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
