@@ -1118,7 +1118,7 @@
     if (!ip) return; // no IPv4 available: stay hidden
     const place = [geo.city, geo.country].filter(Boolean).join(', ');
     const b = document.createElement('b'); b.textContent = ip;
-    txt.appendChild(document.createTextNode('> your ip '));
+    txt.appendChild(document.createTextNode('> your ip address '));
     txt.appendChild(b);
     if (place) { const e = document.createElement('em'); e.className = 'ex'; e.textContent = ' · ' + place; txt.appendChild(e); }
     if (geo.isp) { const e2 = document.createElement('em'); e2.className = 'ex'; e2.textContent = ' · ' + String(geo.isp).slice(0, 40); txt.appendChild(e2); }
