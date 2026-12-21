@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP address and ISP checker | AtulAI</title>
+<meta name="description" content="A small learning project: see your public IP address and internet provider details.">
+<meta name="theme-color" content="#14103A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314103A'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%238F89FF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #EDEBFF; --mute: #A9A4E8; --line: rgba(160, 150, 255, 0.28); --card: rgba(24, 18, 70, 0.78); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { min-height: 100vh; display: grid; place-items: center; padding: 1.25rem; font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: radial-gradient(1200px 700px at 80% -10%, #4B3FB0 0%, transparent 60%), radial-gradient(900px 600px at 0% 100%, #1B4DA8 0%, transparent 55%), #0E0A2E; }
+  main { width: min(36rem, 100%); }
+  .back { display: inline-block; margin: 0 0 1rem; color: var(--mute); font-size: 0.88rem; text-decoration: none; }
+  .back:hover { color: #fff; text-decoration: underline; }
+  .card { padding: 1.5rem; border: 1px solid var(--line); border-radius: 22px; background: var(--card); backdrop-filter: blur(8px); box-shadow: 0 30px 70px -35px rgba(5, 3, 40, 0.9); }
+  h1 { margin: 0 0 0.35rem; font: 700 1.6rem/1.2 "Sora", "Segoe UI", system-ui, sans-serif; }
+  .sub { margin: 0 0 1.25rem; font-size: 0.95rem; line-height: 1.55; color: var(--mute); }
+  button.go { width: 100%; padding: 0.85rem 1rem; border: 0; border-radius: 14px; cursor: pointer; font: 600 1rem "Inter", system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #0078D4, #6B69D6); }
+  button.go:disabled { opacity: 0.6; cursor: progress; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #8FD3FF; outline-offset: 3px; }
+  .out { margin-top: 1.25rem; }
+  .ip { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(8, 5, 36, 0.6); font: 600 1.25rem/1.3 ui-monospace, "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; }
+  .ip .tag { font: 600 0.72rem "Inter", system-ui, sans-serif; color: #0E7A50; background: #DDF6EA; padding: 0.15rem 0.55rem; border-radius: 999px; }
+  .ip button { margin-left: auto; padding: 0.35rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font: 600 0.8rem "Inter", system-ui, sans-serif; color: var(--ink); background: rgba(255, 255, 255, 0.08); }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.55rem 1.1rem; margin: 1rem 0 0; font-size: 0.95rem; }
+  dt { color: var(--mute); }
+  dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .msg { margin: 0; padding: 0.8rem 1rem; border-radius: 14px; font-size: 0.92rem; line-height: 1.5; }
+  .msg.bad { color: #FFD5D2; background: rgba(150, 30, 30, 0.35); border: 1px solid rgba(255, 140, 130, 0.4); }
+  .msg.work { color: var(--mute); }
+  .note { margin: 1.1rem 0 0; font-size: 0.8rem; line-height: 1.5; color: var(--mute); }
+  [hidden] { display: none !important; }
+  @media (max-width: 440px) { dl { grid-template-columns: 1fr; gap: 0.1rem; } dd { margin-bottom: 0.5rem; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="https://atulazurecom.github.io/AtulAI.github.io/">&larr; Back to portfolio</a>
+  <div class="card">
+    <h1>IP address and ISP checker</h1>
+    <p class="sub">See your public IP address and the internet provider (ISP) behind it. This is a learning project.</p>
+    <button class="go" id="go" type="button">Check my IP and ISP</button>
+    <div class="out" id="out" aria-live="polite"></div>
+    <p class="note">Shown only to you. Nothing is saved on this site. The city is an estimate based on your provider's network, so it can differ from where you really are.</p>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  var WORKER = 'https://atulai-chat.atul-azure-com.workers.dev/ip';
+  var V4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+  var go = document.getElementById('go'), out = document.getElementById('out'), busy = false;
+
+  function msg(text, cls) { out.textContent = ''; var p = document.createElement('p'); p.className = 'msg ' + cls; p.textContent = text; out.appendChild(p); }
+  function row(dl, k, v) {
+    if (!v) return;
+    var dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = k; dd.textContent = String(v).slice(0, 80); dl.appendChild(dt); dl.appendChild(dd);
+  }
+  function show(ip, geo) {
+    out.textContent = '';
+    var box = document.createElement('div'); box.className = 'ip';
+    var t = document.createElement('span'); t.textContent = ip || 'IPv4 not available on your network'; box.appendChild(t);
+    if (ip) {
+      var tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = 'IPv4'; box.appendChild(tag);
+      var c = document.createElement('button'); c.type = 'button'; c.textContent = 'Copy';
+      c.addEventListener('click', function () {
+        try { navigator.clipboard.writeText(ip).then(function () { c.textContent = 'Copied'; setTimeout(function () { c.textContent = 'Copy'; }, 1500); }, function () { c.textContent = 'Copy failed'; }); }
+        catch (e) { c.textContent = 'Copy failed'; }
+      });
+      box.appendChild(c);
+    }
+    out.appendChild(box);
+    var dl = document.createElement('dl');
+    row(dl, 'ISP', geo.isp);
+    row(dl, 'ASN', geo.asn ? 'AS' + geo.asn : '');
+    row(dl, 'City', geo.city);
+    row(dl, 'Region', geo.region);
+    row(dl, 'Country', geo.country);
+    row(dl, 'Time zone', geo.timezone);
+    if (dl.children.length) out.appendChild(dl);
+  }
+  go.addEventListener('click', function () {
+    if (busy) return; busy = true; go.disabled = true; go.textContent = 'Checking...';
+    msg('Looking up your connection...', 'work');
+    var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 8000);
+    // IPv4 from an IPv4-only host. ISP and location from my own Cloudflare Worker.
+    var v4 = fetch('https://api.ipify.org?format=json', { signal: ctl.signal })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return d && V4.test(d.ip) ? d.ip : ''; }).catch(function () { return ''; });
+    var geo = fetch(WORKER, { signal: ctl.signal })
+      .then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    Promise.all([v4, geo]).then(function (res) {
+      clearTimeout(to);
+      var g = res[1] || {}, ip = res[0] || (typeof g.ip === 'string' && V4.test(g.ip) ? g.ip : '');
+      if (!ip && !res[1]) msg('Could not check right now. Please try again in a moment.', 'bad');
+      else show(ip, g);
+    }).then(function () { busy = false; go.disabled = false; go.textContent = 'Check again'; });
+  });
+})();
+</script>
+</body>
+</html>

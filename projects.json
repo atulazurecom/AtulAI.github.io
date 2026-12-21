@@ -1,0 +1,62 @@
+{
+  "_help": "HOW TO ADD A PROJECT: copy the block inside \"_example\" into the \"projects\" list below, change the text, and put a comma between projects. Only \"title\" is required. Delete any field you do not need. All links must start with https://. The sentence shown at the top of the list can be changed in \"note\".",
+  "note": "The projects below are created for learning and knowledge purposes only.",
+  "_example": {
+    "title": "Project name",
+    "tagline": "One line about what it does.",
+    "live": "https://your-live-project-link",
+    "code": "https://github.com/your-name/your-repo",
+    "role": "Solo project",
+    "period": "Dec 2026",
+    "tech": [
+      "HTML",
+      "JavaScript",
+      "Azure"
+    ],
+    "overview": "A few lines about the project. A new line starts a new paragraph.",
+    "highlights": [
+      "What you built",
+      "What you learned"
+    ],
+    "impact": [
+      "Result or outcome"
+    ],
+    "links": [
+      {
+        "label": "Blog post",
+        "url": "https://example.com"
+      }
+    ]
+  },
+  "projects": [
+    {
+      "title": "IP address and ISP checker",
+      "tagline": "See your public IP address and internet provider details with one click.",
+      "live": "ip-isp.html",
+      "role": "Solo learning project",
+      "period": "Dec 2026",
+      "tech": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "Cloudflare Workers"
+      ],
+      "overview": "A small tool I built to learn how public IP addresses, ISPs and approximate location work.\nThe page shows the details only to the visitor and saves nothing.",
+      "highlights": [
+        "Plain HTML, CSS and JavaScript, no framework.",
+        "A Cloudflare Worker reads the visitor's connection details.",
+        "IPv4 address, ISP name, ASN, city, region, country and time zone."
+      ]
+    },
+    {
+      "title": "Live Air Traffic",
+      "tagline": "Live map of aircraft in the sky, by Flightradar24.",
+      "url": "https://www.flightradar24.com/"
+    },
+    {
+      "title": "Submarine Cable Map",
+      "tagline": "Interactive map of the undersea cables that carry the internet, by TeleGeography.",
+      "url": "https://www.submarinecablemap.com/"
+    }
+  ]
+}

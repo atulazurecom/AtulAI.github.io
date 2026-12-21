@@ -439,6 +439,7 @@
       <li><a href="#technology">Technology</a></li>
       <li><a href="#education">Education</a></li>
       <li><a href="#achievements">Achievements</a></li>
+      <li><a href="#projects" id="projectsLink" aria-haspopup="dialog">Projects</a></li>
       <li><a href="#contact">Contact</a></li>
       <li><a class="cv" href="Atul-Kumar-Singh-CV.pdf" download>Download CV</a></li>
     </ul>
@@ -1104,6 +1105,37 @@
     const show = () => { portrait.hidden = false; };
     if (img.complete) { if (img.naturalWidth > 0) show(); } else img.addEventListener('load', show, { once: true });
   }
+})();
+</script>
+
+<script>
+/* Projects: nothing is loaded or shown until the visitor clicks "Projects".
+   The list lives in projects.json; the viewer code is in projects.js and projects.css. */
+(function () {
+  const link = document.getElementById('projectsLink');
+  if (!link) return;
+  let pending = null;
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.setAttribute('role', 'status'); t.textContent = msg;
+    t.style.cssText = 'position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:210;padding:0.7rem 1.1rem;border-radius:12px;background:#1B1B5E;color:#fff;font:500 0.9rem system-ui,sans-serif;box-shadow:0 14px 30px -14px rgba(10,6,50,.8)';
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
+  }
+  function loadViewer() {
+    if (window.AtulProjects) return Promise.resolve();
+    if (pending) return pending;
+    pending = new Promise(function (resolve, reject) {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'projects.css'; document.head.appendChild(css);
+      const js = document.createElement('script'); js.src = 'projects.js';
+      js.onload = resolve; js.onerror = function () { pending = null; css.remove(); reject(new Error('load')); };
+      document.body.appendChild(js);
+    });
+    return pending;
+  }
+  link.addEventListener('click', function (e) {
+    e.preventDefault();
+    loadViewer().then(function () { window.AtulProjects.open(link); }).catch(function () { toast('Could not load projects. Please try again.'); });
+  });
 })();
 </script>
 
