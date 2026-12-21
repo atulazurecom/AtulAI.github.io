@@ -337,16 +337,10 @@
   .contact-card .cta { margin-top: 1.8rem; }
 
 
-  /* Closing banner: same AI image, the circle around "AI" rotates */
-  .closing { position: relative; overflow: hidden; --ah: max(270px, 41.2vw); --aw: calc(var(--ah) * 2.4335); height: var(--ah); margin-top: 1rem; -webkit-mask: linear-gradient(180deg, transparent 0, #000 22%, #000 100%); mask: linear-gradient(180deg, transparent 0, #000 22%, #000 100%); }
-  .closing-art { position: absolute; top: 0; width: var(--aw); height: var(--ah); left: clamp(calc(100% - var(--aw)), calc(50% - var(--aw) * 0.4375), 0px); isolation: isolate; background-color: #04172F; background-image: var(--hero-img); background-size: 100% 100%; background-blend-mode: screen; filter: saturate(1.05) contrast(1.1) brightness(0.95); }
-  .closing-art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 44% 38%, rgba(120, 210, 255, 0.1), transparent 52%); mix-blend-mode: screen; animation: breathe 5s ease-in-out infinite; }
-  .orb { position: absolute; left: 43.75%; top: 38.02%; width: 32.29%; aspect-ratio: 1; margin: -16.145% 0 0 -16.145%; }
-  .orb > i { position: absolute; inset: 0; display: block; border-radius: 50%; overflow: hidden; animation: spin 18s linear infinite; }
-  .orb .o-ring::before { content: ""; position: absolute; width: 309.68%; aspect-ratio: 1920 / 789; left: -85.48%; top: 1.61%; background: var(--hero-img) 0 0 / 100% 100% no-repeat #04172F; background-blend-mode: screen; }
-  .orb .o-ring { -webkit-mask: radial-gradient(circle closest-side, transparent 83%, #000 88%, #000 97%, transparent 100%); mask: radial-gradient(circle closest-side, transparent 83%, #000 88%, #000 97%, transparent 100%); }
-  .orb .o-arc { background: conic-gradient(from 0deg, transparent 0deg 290deg, rgba(120, 210, 255, 0.25) 330deg, rgba(200, 245, 255, 0.95) 358deg, transparent 360deg); -webkit-mask: radial-gradient(circle closest-side, transparent 86%, #000 91%, #000 98%, transparent 100%); mask: radial-gradient(circle closest-side, transparent 86%, #000 91%, #000 98%, transparent 100%); mix-blend-mode: screen; animation-duration: 7s; }
-  @media (prefers-reduced-motion: reduce) { .orb > i, .closing-art::after { animation: none; } }
+  /* Closing banner: 3D AI neural globe (canvas) */
+  .closing { position: relative; overflow: hidden; height: clamp(340px, 46vw, 640px); margin-top: 1rem; background: radial-gradient(ellipse at 50% 58%, #0C3470 0%, #072250 32%, #04122C 66%, #030A1C 100%); -webkit-mask: linear-gradient(180deg, transparent 0, rgba(0,0,0,.06) 6%, rgba(0,0,0,.2) 13%, rgba(0,0,0,.45) 21%, rgba(0,0,0,.74) 30%, rgba(0,0,0,.92) 38%, #000 46%, #000 100%); mask: linear-gradient(180deg, transparent 0, rgba(0,0,0,.06) 6%, rgba(0,0,0,.2) 13%, rgba(0,0,0,.45) 21%, rgba(0,0,0,.74) 30%, rgba(0,0,0,.92) 38%, #000 46%, #000 100%); }
+  .closing::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 50% at 20% 80%, rgba(139, 92, 246, 0.16), transparent 70%), radial-gradient(50% 45% at 85% 25%, rgba(0, 190, 255, 0.14), transparent 70%); }
+  .closing canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   footer { padding: 2.2rem 0 3rem; border-top: 1px solid var(--stroke); color: var(--muted); font-size: 0.9rem; }
   footer p { margin: 0; }
 
@@ -772,14 +766,7 @@
       </div>
     </div>
   </section>
-  <div class="closing" aria-hidden="true">
-    <div class="closing-art">
-      <div class="fx"><i class="glow"></i><i class="ping"></i><i class="ping p2"></i>
-        <div class="orbits"><div class="tilt t1"><i class="ring r1"></i></div><div class="tilt t2"><i class="ring r2"></i></div><div class="tilt t3"><i class="ring r3"></i></div></div>
-      </div>
-      <canvas class="net" aria-hidden="true"></canvas>
-      <div class="orb"><i class="o-ring"></i><i class="o-arc"></i></div></div>
-  </div>
+  <div class="closing" aria-hidden="true"><canvas id="ai3d"></canvas></div>
 </main>
 
 <footer>
@@ -1144,7 +1131,255 @@
     { f: 'ipconfig', t: '> ipconfig\nIPv4 Address. . : 192.168.1.24\nSubnet Mask . . . : 255.255.255.0\nGateway . . . . . : 192.168.1.1\nDNS Server. . . . : 10.0.0.2' },
     { f: 'ai-agent', t: '> agent analyze --logs last-15m\n✔ read 12 log streams\n✔ pattern: repeated 429 on /orders\n✔ root cause: retry storm\n→ suggested fix ready' }
   ]);
-  makeNet($('.closing-art'), $('.closing-art canvas.net'), $('.closing-art .fx'), (W) => ({ x: W * 0.4375, y: W * 0.1562, r: W * 0.1615 }), 0.04);
+  /* 3D AI neural globe in the closing banner (canvas 2D, own projection) */
+  (function ai3d() {
+    const cv = $('#ai3d'); if (!cv) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const host = cv.parentElement;
+    let W = 0, H = 0, dpr = 1, vis = true, raf = 0, last = 0, time = 0;
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    // glow sprites
+    const sprite = (rgb) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, `rgba(${rgb},1)`); r.addColorStop(0.25, `rgba(${rgb},0.55)`); r.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; };
+    const SP = { cyan: sprite('110,225,255'), amber: sprite('255,184,77'), violet: sprite('176,140,255'), white: sprite('235,248,255') };
+    // nodes on a Fibonacci sphere
+    const N = 190, nodes = [];
+    const ga = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i; nodes.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, k: Math.random() < 0.14 ? 'violet' : 'cyan', s: rnd(0.8, 1.6), ph: Math.random() * 6.28 }); }
+    // edges: 3 nearest neighbours
+    const edges = [], seen = new Set();
+    nodes.forEach((a, i) => {
+      const d = nodes.map((b, j) => [j, (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2]).filter(v => v[0] !== i).sort((u, v) => u[1] - v[1]).slice(0, 3);
+      d.forEach(([j]) => { const key = i < j ? i + '_' + j : j + '_' + i; if (!seen.has(key)) { seen.add(key); edges.push([i, j]); } });
+    });
+    // outer data points (second shell) linked to the surface
+    const outer = [];
+    for (let i = 0; i < 46; i++) { const u = Math.random() * 2 - 1, th = Math.random() * 6.28, r = Math.sqrt(1 - u * u), R = rnd(1.3, 1.75); outer.push({ x: Math.cos(th) * r * R, y: u * R, z: Math.sin(th) * r * R, s: rnd(0.7, 1.3), ph: Math.random() * 6.28, link: 0 }); }
+    outer.forEach(o => { let best = 0, bd = 9; nodes.forEach((n, j) => { const d = (n.x * 1.4 - o.x) ** 2 + (n.y * 1.4 - o.y) ** 2 + (n.z * 1.4 - o.z) ** 2; if (d < bd) { bd = d; best = j; } }); o.link = best; });
+    // pulses travelling over edges
+    const pulses = Array.from({ length: 22 }, () => ({ e: (Math.random() * edges.length) | 0, p: Math.random(), v: rnd(0.35, 0.8), dir: Math.random() < 0.5 ? 1 : -1, c: Math.random() < 0.4 ? 'amber' : 'white' }));
+    // orbit rings (tilted) with satellites
+    const rings = [
+      { R: 1.42, tx: 1.15, tz: 0.2, sp: 0.22, col: '110,225,255', sat: [{ a: 0, c: 'amber' }, { a: 3.4, c: 'cyan' }] },
+      { R: 1.62, tx: -0.62, tz: 0.9, sp: -0.16, col: '176,140,255', sat: [{ a: 1.6, c: 'violet' }] },
+      { R: 1.82, tx: 0.2, tz: -0.7, sp: 0.1, col: '255,184,77', sat: [{ a: 4.6, c: 'amber' }] }
+    ];
+    const tokens = [['AI', 0], ['LLM', 0.9], ['RAG', 1.8], ['Agent', 2.7], ['Azure', 3.6], ['MCP', 4.5], ['GPT', 5.4], ['Copilot', 6.0]].map(([t, a]) => ({ t, a }));
+    // stars
+    const stars = Array.from({ length: 110 }, () => ({ x: rnd(-1, 1), y: rnd(-1, 1), z: rnd(0.2, 1), tw: Math.random() * 6.28 }));
+
+    // AI components and services shown on the globe's dots
+    const LABELS = ['Azure OpenAI', 'AI Search', 'AI Foundry', 'Copilot Studio', 'Document Intelligence', 'AI Speech', 'AI Vision', 'Content Safety', 'Embeddings', 'Vector Store', 'Prompt Flow', 'AI Agents', 'MCP Tools', 'Fine-tuning', 'Guardrails', 'LLM', 'Machine Learning', 'AI Language', 'RAG Pipeline', 'Orchestrator'];
+    LABELS.forEach((t, k) => { const idx = Math.round((k + 0.5) * N / LABELS.length) % N; nodes[idx].label = t; nodes[idx].k = 'cyan'; nodes[idx].s = 1.5; });
+    // 3D letters "AI": every stroke is an extruded box
+    const strokes = [
+      [[-0.30, -0.30], [-0.02, 0.30]], [[0.02, 0.30], [0.30, -0.30]], [[-0.15, -0.07], [0.15, -0.07]],   // A
+      [[0.62, -0.30], [0.62, 0.30]], [[0.50, 0.30], [0.74, 0.30]], [[0.50, -0.30], [0.74, -0.30]]        // I
+    ];
+    const BOXES = strokes.map(([a, b]) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux, w = 0.055, h = 0.085, e = 0.035;
+      const p0 = [a[0] - ux * e, a[1] - uy * e], p1 = [b[0] + ux * e, b[1] + uy * e], V = [];
+      for (const z of [h, -h]) for (const q of [p0, p1]) for (const sg of [1, -1]) V.push([q[0] + nx * w * sg - 0.0, q[1] + ny * w * sg, z]);
+      // vertex index = zi*4 + qi*2 + si ; faces (quads)
+      const F = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 2, 6, 4], [1, 5, 7, 3], [0, 4, 5, 1], [2, 3, 7, 6]];
+      return { V: V.map(v => [v[0] - 0.22, -v[1], v[2]]), F };
+    });
+
+    const rotY = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; };
+    const rotX = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; };
+    const rotZ = (p, a) => { const c = Math.cos(a), s = Math.sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; };
+
+    // binary "0101" background: glyph atlas (sharp + two soft levels) and horizontal streams
+    const CELL = 11, ROWH = 26, atlas = [0, 1, 2].map(() => []);
+    (function buildAtlas() {
+      [0, 1, 2].forEach((lv) => ['0', '1'].forEach((ch, d) => {
+        const c = document.createElement('canvas'); c.width = 32; c.height = 40; const g = c.getContext('2d');
+        g.font = '600 24px "Courier New", ui-monospace, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#9BE7FF';
+        const r = [0, 2, 4][lv], pts = lv === 0 ? [[0, 0]] : [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r], [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7], [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7]];
+        g.globalAlpha = lv === 0 ? 1 : 0.28; pts.forEach(([ox, oy]) => g.fillText(ch, 16 + ox, 21 + oy));
+        atlas[lv][d] = c;
+      }));
+    })();
+    let streams = [];
+    const blobs = Array.from({ length: 8 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: rnd(40, 95), v: rnd(0.004, 0.012), ph: Math.random() * 6.28, c: i % 3 === 0 ? 'violet' : 'cyan' }));
+    function buildStreams() {
+      streams = []; const rows = Math.ceil(H / ROWH) + 1;
+      for (let r = 0; r < rows; r++) {
+        const n = (W < 600 ? 2 : 4) + ((Math.random() * (W < 600 ? 3 : 4)) | 0);
+        for (let k = 0; k < n; k++) {
+          const len = 5 + ((Math.random() * 26) | 0), q = Math.random(), lv = q < 0.52 ? 0 : q < 0.82 ? 1 : 2;
+          streams.push({ y: r * ROWH + 14, x: rnd(-200, W), len, bits: Array.from({ length: len }, () => (Math.random() < 0.5 ? 1 : 0)), sp: (Math.random() < 0.5 ? -1 : 1) * rnd(8, 38), lv, a: lv === 0 ? rnd(0.55, 1) : lv === 1 ? rnd(0.4, 0.75) : rnd(0.3, 0.55), f: rnd(0.4, 1.4), ph: Math.random() * 6.28 });
+        }
+      }
+    }
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = host.clientWidth; H = host.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); buildStreams();
+    }
+    function frame(now) {
+      raf = 0;
+      if (!vis) return;
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; time += dt;
+      mouse.x += (mouse.tx - mouse.x) * 0.04; mouse.y += (mouse.ty - mouse.y) * 0.04;
+      draw(dt);
+      if (!reduce) raf = requestAnimationFrame(frame);
+    }
+    function draw(dt) {
+      ctx.clearRect(0, 0, W, H);
+      const cx = W * 0.5, cy = H * 0.56, R = Math.min(H * 0.34, W * 0.27), D = 4.2;
+      const yaw = time * 0.16 + mouse.x * 0.9, pitch = 0.32 + mouse.y * 0.4;
+      const proj = (p) => { const f = D / (D - p[2]); return [cx + p[0] * R * f, cy + p[1] * R * f, p[2], f]; };
+      const xf = (p) => rotX(rotY(p, yaw), pitch);
+      // binary rain (0101) behind everything
+      for (const b of blobs) {
+        const bx = ((b.x + time * b.v) % 1.2 - 0.1) * W, by = (b.y + 0.04 * Math.sin(time * 0.3 + b.ph)) * H, sz = b.r * (0.85 + 0.15 * Math.sin(time * 0.7 + b.ph));
+        ctx.globalAlpha = 0.22; ctx.drawImage(SP[b.c], bx - sz, by - sz, sz * 2, sz * 2);
+      }
+      for (const st of streams) {
+        st.x += st.sp * dt; const wlen = st.len * CELL; if (st.sp > 0 && st.x > W + 20) st.x = -wlen - 10; else if (st.sp < 0 && st.x < -wlen - 20) st.x = W + 10;
+        if (Math.random() < 0.06) st.bits[(Math.random() * st.len) | 0] ^= 1;
+        const pulse = 0.65 + 0.35 * Math.sin(time * st.f + st.ph), at = atlas[st.lv];
+        for (let i = 0; i < st.len; i++) {
+          const x = st.x + i * CELL; if (x < -CELL || x > W + CELL) continue;
+          const dd = Math.hypot(x - cx, st.y - cy) / (R * 1.1), fade = 0.5 + 0.5 * Math.min(1, dd), edge = i < 2 ? (i + 1) / 3 : i > st.len - 3 ? (st.len - i) / 3 : 1;
+          ctx.globalAlpha = Math.max(0, st.a * pulse * fade * edge * 1.0);
+          ctx.drawImage(at[st.bits[i]], x - 7.5, st.y - 9.5, 15, 19);
+        }
+      }
+      ctx.globalAlpha = 1;
+      // stars (parallax)
+      for (const s of stars) {
+        const x = (s.x * 0.5 + 0.5 + mouse.x * 0.03 * s.z + ((time * 0.004 * s.z) % 1) + 1) % 1, y = s.y * 0.5 + 0.5 + mouse.y * 0.03 * s.z;
+        const a = (0.25 + 0.35 * Math.sin(time * 1.4 + s.tw)) * s.z;
+        ctx.fillStyle = `rgba(190,225,255,${Math.max(0, a)})`; ctx.fillRect(x * W, y * H, 1.2 * s.z + 0.4, 1.2 * s.z + 0.4);
+      }
+      // core glow
+      let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5);
+      g.addColorStop(0, 'rgba(90,200,255,0.30)'); g.addColorStop(0.45, 'rgba(40,110,230,0.14)'); g.addColorStop(1, 'rgba(20,60,160,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // sphere shell (rim light)
+      g = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.1, cx, cy, R * 1.04);
+      g.addColorStop(0, 'rgba(120,210,255,0.10)'); g.addColorStop(0.8, 'rgba(40,120,230,0.06)'); g.addColorStop(1, 'rgba(130,220,255,0.28)');
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.0, 0, 6.2832); ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(140,225,255,0.35)'; ctx.stroke();
+      // transform nodes
+      const P = nodes.map(n => proj(xf([n.x, n.y, n.z])));
+      const PO = outer.map(o => proj(xf([o.x, o.y, o.z])));
+      // draw ring back halves first
+      const ringPts = rings.map((r) => {
+        const pts = []; for (let i = 0; i <= 120; i++) { const a = i / 120 * 6.2832; let p = [Math.cos(a) * r.R, 0, Math.sin(a) * r.R]; p = rotZ(rotX(p, r.tx), r.tz); p = rotY(p, time * r.sp); pts.push(proj(xf(p))); } return pts;
+      });
+      const drawRing = (r, pts, front) => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i], b = pts[i + 1], isFront = (a[2] + b[2]) * 0.5 > 0;
+          if (isFront !== front) continue;
+          const al = 0.18 + 0.5 * Math.max(0, ((a[2] + b[2]) * 0.5 + 1.9) / 3.8);
+          ctx.strokeStyle = `rgba(${r.col},${al})`; ctx.lineWidth = front ? 1.4 : 0.8; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+      };
+      rings.forEach((r, i) => drawRing(r, ringPts[i], false));
+      // edges
+      ctx.lineWidth = 0.8;
+      for (const [i, j] of edges) {
+        const a = P[i], b = P[j], z = (a[2] + b[2]) * 0.5, al = 0.05 + 0.34 * Math.max(0, (z + 1) / 2);
+        ctx.strokeStyle = `rgba(110,215,255,${al})`; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+      // outer links
+      outer.forEach((o, k) => { const a = PO[k], b = P[o.link]; ctx.strokeStyle = `rgba(176,140,255,${0.08 + 0.18 * Math.max(0, (a[2] + 1.75) / 3.5)})`; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+      // gather drawables for depth sort
+      const items = [];
+      nodes.forEach((n, i) => items.push({ z: P[i][2], t: 0, p: P[i], n }));
+      outer.forEach((o, i) => items.push({ z: PO[i][2], t: 1, p: PO[i], n: o }));
+      items.sort((a, b) => a.z - b.z);
+      const drawItem = (it) => {
+        const [x, y, z, f] = it.p, tw = 0.65 + 0.35 * Math.sin(time * 2 + it.n.ph), depth = Math.max(0.15, (z + 1.8) / 3.6);
+        const sz = (it.t ? 6 : 7.5) * it.n.s * f * (R / 230 + 0.45), spr = it.t ? SP.violet : SP[it.n.k];
+        ctx.globalAlpha = Math.min(1, depth * tw * 1.15); ctx.drawImage(spr, x - sz, y - sz, sz * 2, sz * 2);
+        ctx.globalAlpha = Math.min(1, depth * 1.2); ctx.fillStyle = '#EAF8FF'; ctx.beginPath(); ctx.arc(x, y, Math.max(0.7, 1.3 * it.n.s * f * (R / 300 + 0.6)), 0, 6.2832); ctx.fill();
+      };
+      const drawAI = () => {
+        const tyaw = Math.sin(time * 0.55) * 0.95 + mouse.x * 0.5, tp = Math.sin(time * 0.4) * 0.12 + 0.1 - mouse.y * 0.25;
+        const place = (v) => { const q = rotX(rotY([v[0] * 1.0, v[1] * 1.0, v[2] * 1.0], tyaw), tp); return rotX(q, 0.0); };
+        // soft glow behind the letters
+        const gl = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.8); gl.addColorStop(0, 'rgba(120,225,255,0.38)'); gl.addColorStop(0.5, 'rgba(60,150,255,0.14)'); gl.addColorStop(1, 'rgba(40,100,255,0)');
+        ctx.globalAlpha = 1; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(cx, cy, R * 0.8, 0, 6.2832); ctx.fill();
+        const faces = [];
+        for (const bx of BOXES) {
+          const T = bx.V.map(v => { const w = place(v), f = D / (D - w[2] * 0.8); return { x: cx + w[0] * R * 1.0 * f, y: cy + w[1] * R * 1.0 * f, z: w[2], w3: w }; });
+          for (const q of bx.F) {
+            const a = T[q[0]].w3, b = T[q[1]].w3, c = T[q[2]].w3;
+            const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+            let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+            // faces are wound the same way for every box; flip so the normal points out of the box
+            const mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, mz = (a[2] + c[2]) / 2, bc = bx.V.reduce((acc, v) => { const w = place(v); return [acc[0] + w[0] / 8, acc[1] + w[1] / 8, acc[2] + w[2] / 8]; }, [0, 0, 0]);
+            if ((mx - bc[0]) * nx + (my - bc[1]) * ny + (mz - bc[2]) * nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+            if (nz <= 0) continue;
+            const lit = 0.38 + 0.62 * Math.max(0, nx * -0.35 + ny * -0.5 + nz * 0.79);
+            faces.push({ q: q.map(i => T[i]), z: (T[q[0]].z + T[q[1]].z + T[q[2]].z + T[q[3]].z) / 4, lit, nz });
+          }
+        }
+        faces.sort((u, v) => u.z - v.z);
+        ctx.lineJoin = 'round';
+        for (const fc of faces) {
+          const L = fc.lit, r = Math.round(40 + 190 * L), g = Math.round(130 + 115 * L), b = Math.round(215 + 40 * L);
+          ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.strokeStyle = `rgba(225,248,255,${0.35 + 0.5 * L})`; ctx.lineWidth = 1;
+          ctx.beginPath(); fc.q.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      };
+      const back = items.filter(it => it.z <= 0), front = items.filter(it => it.z > 0);
+      back.forEach(drawItem); drawAI(); front.forEach(drawItem);
+      // names of AI components and services on the dots (front side only, no overlaps)
+      const taken = [], lf = Math.max(9, Math.min(12.5, R / 24));
+      ctx.font = `600 ${lf}px Inter, system-ui, sans-serif`; ctx.textBaseline = 'middle';
+      const lab = items.filter(it => it.t === 0 && it.n.label && it.z > 0.12).sort((u, v) => v.z - u.z);
+      for (const it of lab) {
+        const [x, y, z, f] = it.p, right = x >= cx, tw = ctx.measureText(it.n.label).width + 10, bw = tw, bh = lf + 7, bx = right ? x + 7 : x - 7 - bw, by = y - bh / 2;
+        if (taken.some(r => bx < r[0] + r[2] && bx + bw > r[0] && by < r[1] + r[3] && by + bh > r[1])) continue;
+        taken.push([bx, by, bw, bh]);
+        const al = Math.min(1, (z - 0.05) * 1.6);
+        ctx.globalAlpha = al; ctx.strokeStyle = 'rgba(150,225,255,0.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = 'rgba(6,26,62,0.78)'; ctx.strokeStyle = 'rgba(130,215,255,0.55)'; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 6) : ctx.rect(bx, by, bw, bh)); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#E3F6FF'; ctx.textAlign = 'center'; ctx.fillText(it.n.label, bx + bw / 2, y + 0.5);
+      }
+      ctx.globalAlpha = 1;
+      // pulses on edges
+      for (const q of pulses) {
+        q.p += q.v * dt * q.dir; if (q.p > 1 || q.p < 0) { q.e = (Math.random() * edges.length) | 0; q.p = q.dir > 0 ? 0 : 1; q.dir = Math.random() < 0.5 ? 1 : -1; if (q.dir < 0) q.p = 1; }
+        const [i, j] = edges[q.e], a = P[i], b = P[j], x = a[0] + (b[0] - a[0]) * q.p, y = a[1] + (b[1] - a[1]) * q.p, z = a[2] + (b[2] - a[2]) * q.p;
+        const sz = 13 * (R / 260 + 0.5), al = Math.max(0.15, (z + 1.6) / 3);
+        ctx.globalAlpha = al; ctx.drawImage(SP[q.c], x - sz, y - sz, sz * 2, sz * 2);
+      }
+      ctx.globalAlpha = 1;
+      // ring front halves + satellites
+      rings.forEach((r, i) => {
+        drawRing(r, ringPts[i], true);
+        r.sat.forEach(s => {
+          const a = s.a + time * (0.7 + i * 0.25); let p = [Math.cos(a) * r.R, 0, Math.sin(a) * r.R]; p = rotZ(rotX(p, r.tx), r.tz); p = rotY(p, time * r.sp); const q = proj(xf(p)), sz = 16 * (R / 260 + 0.5) * q[3];
+          ctx.globalAlpha = Math.max(0.35, (q[2] + 2) / 3.6); ctx.drawImage(SP[s.c], q[0] - sz, q[1] - sz, sz * 2, sz * 2); ctx.globalAlpha = 1;
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q[0], q[1], 2.2 * q[3], 0, 6.2832); ctx.fill();
+        });
+      });
+      // floating tokens orbiting in 3D
+      const toks = tokens.map((k, i) => { const a = k.a + time * 0.18, rr = 2.0 + 0.12 * Math.sin(time * 0.7 + i), p = [Math.cos(a) * rr, Math.sin(a * 1.3 + i) * 0.55, Math.sin(a) * rr]; return { t: k.t, q: proj(xf(p)) }; }).sort((u, v) => u.q[2] - v.q[2]);
+      const fs = Math.max(10, Math.min(15, R / 20));
+      ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const k of toks) {
+        const [x, y, z, f] = k.q, al = Math.max(0.28, Math.min(1, (z + 2.2) / 3.4)), w = ctx.measureText(k.t).width + 16 * f, h = (fs + 9) * f;
+        ctx.globalAlpha = al; ctx.fillStyle = 'rgba(8,30,70,0.72)'; ctx.strokeStyle = 'rgba(140,215,255,0.55)'; ctx.lineWidth = 1;
+        ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, 7 * f) : ctx.rect(x - w / 2, y - h / 2, w, h)); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#D9F1FF'; ctx.save(); ctx.translate(x, y + 0.5); ctx.scale(f, f); ctx.fillText(k.t, 0, 0); ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    resize();
+    new ResizeObserver(() => { resize(); if (reduce) draw(0); }).observe(host);
+    if (!reduce) {
+      window.addEventListener('pointermove', (e) => { const r = host.getBoundingClientRect(); if (e.clientY < r.top - 200 || e.clientY > r.bottom + 200) return; mouse.tx = (e.clientX / innerWidth - 0.5) * 2; mouse.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2)); }, { passive: true });
+      new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }, { threshold: 0 }).observe(host);
+    } else { time = 3; draw(0); }
+  })();
 
   /* Portrait: show only if the photo exists */
   const portrait = $('#portrait'), img = portrait && $('img', portrait);
