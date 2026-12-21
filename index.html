@@ -87,8 +87,6 @@
   .links a.cv:hover { background: #005A9E; }
   .nav:not(.scrolled) .links .cv { background: #fff; color: #3B1D9E; }
   .nav:not(.scrolled) .links .cv:hover { background: #EFE8FF; color: #3B1D9E; }
-  .links .has-pj { position: relative; }
-  .links .has-pj > a::after { content: ""; display: inline-block; width: 0.36em; height: 0.36em; margin: 0 0 0.22em 0.5em; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
   .menu-btn { display: none; width: 44px; height: 44px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--card); color: var(--text); cursor: pointer; }
   .menu-btn span, .menu-btn::before, .menu-btn::after { content: ""; display: block; width: 18px; height: 2px; margin: 4px auto; background: currentColor; border-radius: 2px; transition: transform 0.25s, opacity 0.25s; }
   .nav.open .menu-btn::before { transform: translateY(6px) rotate(45deg); }
@@ -441,7 +439,6 @@
       <li><a href="#technology">Technology</a></li>
       <li><a href="#education">Education</a></li>
       <li><a href="#achievements">Achievements</a></li>
-      <li class="has-pj" id="pjItem"><a href="#projects" id="projectsLink" aria-haspopup="true" aria-expanded="false">Projects</a></li>
       <li><a href="#contact">Contact</a></li>
       <li><a class="cv" href="Atul-Kumar-Singh-CV.pdf" download>Download CV</a></li>
     </ul>
@@ -760,7 +757,7 @@
     btn.setAttribute('aria-expanded', open);
     btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   });
-  $$('#links a:not(#projectsLink)').forEach((a) => a.addEventListener('click', () => { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }));
+  $$('#links a').forEach((a) => a.addEventListener('click', () => { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }));
 
   /* Active link */
   const links = $$('#links a[href^="#"]');
@@ -1107,48 +1104,6 @@
     const show = () => { portrait.hidden = false; };
     if (img.complete) { if (img.naturalWidth > 0) show(); } else img.addEventListener('load', show, { once: true });
   }
-})();
-</script>
-
-<script>
-/* Projects: nothing is loaded or shown until the visitor points at, focuses or taps "Projects".
-   The list lives in projects.json; the drop-down code is in projects.js and projects.css. */
-(function () {
-  const li = document.getElementById('pjItem'), link = document.getElementById('projectsLink');
-  if (!li || !link) return;
-  let pending = null, busy = false, done = false, clicked = false;
-  function toast(msg) {
-    const t = document.createElement('div');
-    t.setAttribute('role', 'status'); t.textContent = msg;
-    t.style.cssText = 'position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:210;padding:0.7rem 1.1rem;border-radius:12px;background:#1B1B5E;color:#fff;font:500 0.9rem system-ui,sans-serif;box-shadow:0 14px 30px -14px rgba(10,6,50,.8)';
-    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500);
-  }
-  function loadViewer() {
-    if (window.AtulProjects) return Promise.resolve();
-    if (pending) return pending;
-    pending = new Promise(function (resolve, reject) {
-      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'projects.css'; document.head.appendChild(css);
-      const js = document.createElement('script'); js.src = 'projects.js';
-      js.onload = resolve; js.onerror = function () { pending = null; css.remove(); js.remove(); reject(new Error('load')); };
-      document.body.appendChild(js);
-    });
-    return pending;
-  }
-  function start(e) {
-    if (done) return;
-    if (e.type === 'click') { e.preventDefault(); clicked = true; }
-    if (e.type === 'pointerenter' && e.pointerType !== 'mouse') return;
-    if (busy) return;
-    busy = true;
-    loadViewer().then(function () {
-      done = true;
-      li.removeEventListener('pointerenter', start); li.removeEventListener('focusin', start); link.removeEventListener('click', start);
-      window.AtulProjects.attach(li, link, clicked || li.matches(':hover'));
-    }).catch(function () { busy = false; if (clicked) toast('Could not load projects. Please try again.'); clicked = false; });
-  }
-  li.addEventListener('pointerenter', start);
-  li.addEventListener('focusin', start);
-  link.addEventListener('click', start);
 })();
 </script>
 
