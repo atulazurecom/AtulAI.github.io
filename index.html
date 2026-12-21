@@ -344,7 +344,7 @@
   }
 
   /* AtulAI chat assistant */
-  .aai-dock { position: fixed; right: 1.25rem; bottom: 1rem; z-index: 90; display: flex; flex-direction: column; align-items: stretch; overflow: hidden; border-radius: 20px; background: linear-gradient(135deg, #0078D4, #6B69D6); box-shadow: 0 14px 30px -12px rgba(30, 40, 140, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.25) inset; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+  .aai-dock { position: fixed; right: 1.25rem; bottom: 1rem; z-index: 90; display: flex; flex-direction: column; align-items: stretch; overflow: hidden; border-radius: 20px; background: radial-gradient(120% 100% at 100% 0%, rgba(103, 232, 249, 0.38), transparent 55%), radial-gradient(90% 90% at 0% 100%, rgba(196, 140, 255, 0.35), transparent 60%), linear-gradient(135deg, #0078D4, #5B5BD6); animation: aaiGlow 3.6s ease-in-out infinite; box-shadow: 0 14px 30px -12px rgba(30, 40, 140, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.25) inset; transition: transform 0.18s ease, box-shadow 0.18s ease; }
   .aai-dock:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -12px rgba(30, 40, 140, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.3) inset; }
   .aai-dock:has(.aai-launch[aria-expanded="true"]) { display: none; }
   .aai-cap { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.38rem 0.9rem 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.2); background: rgba(10, 6, 50, 0.24); color: #fff; font: 600 0.72rem/1.2 var(--body); }
@@ -359,6 +359,15 @@
   @keyframes aaiHue { from { background-position: 0% 0; } to { background-position: -250% 0; } }
   .aai-launch:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
   .aai-launch svg { width: 40px; height: 40px; flex: none; margin: -6px 0; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25)); }
+  @property --aai-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .aai-dock::before { content: ""; position: absolute; inset: 0; padding: 1.6px; border-radius: inherit; pointer-events: none; z-index: 2; background: conic-gradient(from var(--aai-a), transparent 0 55%, #67E8F9 72%, #C4B5FD 86%, #F5B8FF 94%, transparent 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: aaiSpin 4.5s linear infinite; }
+  .aai-dock::after { content: "Online"; position: absolute; top: 7px; right: 10px; z-index: 3; padding-left: 12px; background: radial-gradient(circle at 4px 50%, #4ADE80 0 3px, rgba(74, 222, 128, 0.35) 3.5px 5px, transparent 5.5px) no-repeat; font: 600 0.62rem/1 var(--body); color: rgba(255, 255, 255, 0.92); pointer-events: none; }
+  .aai-launch::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.24) 50%, transparent 62%); transform: translateX(-120%); animation: aaiSheen 5.5s ease-in-out infinite; }
+  .aai-launch svg { animation: aaiBot 3.2s ease-in-out infinite; }
+  @keyframes aaiSpin { to { --aai-a: 360deg; } }
+  @keyframes aaiSheen { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+  @keyframes aaiGlow { 0%, 100% { box-shadow: 0 14px 30px -12px rgba(30, 40, 140, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.25) inset, 0 0 0 0 rgba(103, 232, 249, 0); } 50% { box-shadow: 0 14px 30px -12px rgba(30, 40, 140, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.25) inset, 0 0 22px 2px rgba(103, 232, 249, 0.35); } }
+  @keyframes aaiBot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
   .aai-launch[aria-expanded="true"] { display: none; }
   .aai-panel { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 91; display: flex; flex-direction: column; width: min(24rem, 100vw - 2.5rem); height: min(34rem, 100vh - 2.5rem); border-radius: 20px; overflow: hidden; background: #fff; border: 1px solid var(--stroke); box-shadow: 0 30px 70px -24px rgba(10, 30, 90, 0.55), 0 8px 24px -12px rgba(10, 30, 90, 0.3); font-family: var(--body); }
   .aai-panel[hidden] { display: none; }
@@ -436,7 +445,7 @@
   @keyframes aaiSpin { to { transform: rotate(360deg); } }
   @keyframes aaiDot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
   @media (max-width: 560px) { .aai-panel { right: 0.6rem; left: 0.6rem; bottom: 0.6rem; width: auto; height: min(36rem, 100vh - 1.2rem); } .aai-dock { right: 0.9rem; bottom: 0.9rem; } }
-  @media (prefers-reduced-motion: reduce) { .aai-launch, .aai-msgs { transition: none; scroll-behavior: auto; } .aai-lt { animation: none; } .aai-dots i, .aai-cap svg, .aai-live li::before { animation: none; opacity: 0.85; } }
+  @media (prefers-reduced-motion: reduce) { .aai-launch, .aai-msgs { transition: none; scroll-behavior: auto; } .aai-dock, .aai-dock::before, .aai-launch::before, .aai-launch svg { animation: none; } .aai-launch::before { display: none; } .aai-lt { animation: none; } .aai-dots i, .aai-cap svg, .aai-live li::before { animation: none; opacity: 0.85; } }
   @media print { .aai-dock, .aai-launch, .aai-panel { display: none !important; } }
 </style>
 </head>
